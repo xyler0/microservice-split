@@ -1,0 +1,68 @@
+services:
+  auth-postgres:
+    image: postgres:16-alpine
+    container_name: auth_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: auth_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - auth_postgres_data:/var/lib/postgresql/data
+
+  core-postgres:
+    image: postgres:16-alpine
+    container_name: core_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: core_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - core_postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: split_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: auth_service
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@auth-postgres:5432/auth_db
+      JWT_SECRET: auth-service-secret
+      INTERNAL_JWT_SECRET: internal-service-secret
+      PORT: 3001
+    ports:
+      - "3001:3001"
+    depends_on:
+      - auth-postgres
+
+  core-service:
+    build:
+      context: ./services/core-service
+      dockerfile: Dockerfile
+    container_name: core_service
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@core-postgres:5432/core_db
+      AUTH_SERVICE_URL: http://auth-service:3001
+      INTERNAL_JWT_SECRET: internal-service-secret
+      PORT: 3002
+    ports:
+      - "3002:3002"
+    depends_on:
+      - core-postgres
+      - auth-service
+
+volumes:
+  auth_postgres_data:
+  core_postgres_data:
+  redis_data:
