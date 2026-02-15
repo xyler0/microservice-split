@@ -1,0 +1,15 @@
+{
+  "name": "microservice-split",
+  "version": "1.0.0",
+  "description": "Monolith split into bounded services with explicit contracts",
+  "private": true,
+  "workspaces": [
+    "services/auth-service",
+    "services/core-service"
+  ],
+  "scripts": {
+    "start:auth": "npm run start:dev --workspace=services/auth-service",
+    "start:core": "npm run start:dev --workspace=services/core-service",
+    "test": "npm run test --workspaces --if-present"
+  }
+}
