@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  authUserId String  @unique @map("auth_user_id")
+  displayName String @map("display_name")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  orders    Order[]
+
+  @@map("user_profiles")
+  @@index([authUserId])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  userId      String      @map("user_id")
+  amount      Decimal     @db.Decimal(10, 2)
+  currency    String
+  status      String      @default("pending")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  userProfile UserProfile @relation(fields: [userId], references: [authUserId])
+
+  @@map("orders")
+  @@index([userId])
+  @@index([status])
+}
